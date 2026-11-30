@@ -427,7 +427,7 @@ collections:
                   - { label: "南极洲 · Antarctica", value: "AQ" }
               - { label: "这是家乡（星星外面多一个圈，星座连线从这里开始）", name: "home", widget: "boolean", default: false, required: false }
               - { label: "时间（写成 2025 或 2025-07，可以不填；星座按时间顺序连线，没填时间的只亮星星不连线）", name: "date", widget: "string", required: false, pattern: ['^\d{4}([-.](0?[1-9]|1[0-2]))?$', "写成 2025 或 2025-07"] }
-              - { label: "城市（比如：京都、东京；中国、美国、港澳台按城市点亮，多个城市用顿号隔开）", name: "cities", widget: "string", required: false }
+              - { label: "城市（比如：京都、东京；中国、美国、日本、港澳台按城市标星，多个城市用顿号隔开）", name: "cities", widget: "string", required: false }
               - { label: "[EN] 城市", name: "cities_en", widget: "string", required: false }
               - { label: "回忆（一两句话）", name: "note", widget: "text", required: false }
               - { label: "[EN] 回忆", name: "note_en", widget: "text", required: false }

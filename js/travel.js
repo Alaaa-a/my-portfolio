@@ -1,5 +1,6 @@
 // 旅行足迹星图：读 data/travel.json，在点阵世界地图上把去过的地方点亮、放上星星，按时间连成"星座"。
-// 多数国家整片小点变暗金色；中国、美国、香港、澳门、台湾按城市算，只点亮去过的地方周围一小团。
+// 多数国家整片小点变暗金色、放一颗星；美国和日本整个国家点亮，但每个去过的城市各放一颗星；
+// 中国、香港、澳门、台湾每个城市一颗星，并且只点亮城市周围一小团。
 // “纯享版”开关（进页面默认打开）：不画连线、不显示地名和下面的名单；点一颗星显示名字，
 // 再点一次打开卡片。地图上方有一行小提示教访客这么点，打开过一次卡片就不再出现。
 // 地图可以拖动平移、用按钮或双指缩放；点星星或下面的名字弹出这个国家的卡片（照片点击看大图）。
@@ -16,8 +17,13 @@
   var LAT_TOP = 83;
   var MAP_W = 360;
   var MAP_H = 141;
-  var MIN_VIEW_W = 18; // 放到最大时视野有多少个经度宽
-  var CITY_MODE = { CN: true, US: true, HK: true, MO: true, TW: true };
+  var MIN_VIEW_W = 18;
+  // 放大到视野小于这么多经度时，还叠在一起的星星在屏幕上稍微推开（东京和镰仓只差不到半度，
+  // 光靠放大要放到只剩几个稀疏的点才分得开）
+  var SPREAD_BELOW = 32;
+  var SPREAD_GAP = 18; // 推开到至少隔多少像素 // 放到最大时视野有多少个经度宽
+  var CITY_STARS = { CN: true, US: true, JP: true, HK: true, MO: true, TW: true }; // 每个城市一颗星
+  var CITY_GLOW = { CN: true, HK: true, MO: true, TW: true }; // 只点亮城市周围，不点亮整个国家
   var PURE_KEY = "alaaa-travel-pure";
   var CITY_RADIUS = 3; // 城市周围点亮多大一圈（度）
   var DOT_STEP = 1.8;
@@ -52,36 +58,39 @@
   }
 
   // 同一组的小点拼成一条 path（每个点是一段长度为 0、圆头的线），一个元素就能画完几千个点。
-  // 返回 base（普通陆地）、lit（去过的国家和城市）、byPlace（每颗星自己点亮的部分，选中时提亮）
+  // 返回 base（普通陆地）、lit（去过的国家和城市）、byPlace（每颗星选中时要提亮的部分）
   function dotPaths(step, places) {
     var data = window.TRAVEL_DOTS[String(step)];
     var base = [];
     var lit = [];
     var byPlace = {};
-    var countryOwner = {};
+    var wholeCountry = {}; // 整个点亮的国家
+    var countryOwner = {}; // 整个国家只有一颗星的：选中时整片提亮
     var cityPlaces = [];
     places.forEach(function (p) {
       byPlace[p.key] = [];
-      if (!CITY_MODE[p.code]) countryOwner[p.code] = p.key;
-      else if (p.glow) cityPlaces.push(p);
+      if (!CITY_GLOW[p.code]) {
+        wholeCountry[p.code] = true;
+        if (!CITY_STARS[p.code]) countryOwner[p.code] = p.key;
+      }
+      if (CITY_GLOW[p.code] ? p.glow : p.isCity) cityPlaces.push(p);
     });
     Object.keys(data).forEach(function (code) {
       var owner = countryOwner[code];
       eachDot(step, data[code], function (x, y) {
         var dot = "M" + x.toFixed(1) + " " + y.toFixed(1) + "h0";
+        var isLit = !!wholeCountry[code];
         if (owner) {
-          lit.push(dot);
           byPlace[owner].push(dot);
-          return;
-        }
-        var near = false;
-        cityPlaces.forEach(function (c) {
-          if (Math.hypot(x - c.x, y - c.y) <= (c.radius || CITY_RADIUS)) {
-            near = true;
+        } else {
+          cityPlaces.forEach(function (c) {
+            if (Math.hypot(x - c.x, y - c.y) > (c.radius || CITY_RADIUS)) return;
+            if (CITY_GLOW[c.code]) isLit = true;
+            else if (c.code !== code) return; // 整国点亮的城市只提亮本国的点
             byPlace[c.key].push(dot);
-          }
-        });
-        (near ? lit : base).push(dot);
+          });
+        }
+        (isLit ? lit : base).push(dot);
       });
     });
     var joined = {};
@@ -98,7 +107,7 @@
     return m[2] ? m[1] + "." + ("0" + m[2]).slice(-2) : m[1];
   }
 
-  // "北京、上海" 这样的城市栏里认得出哪些城市（只在按城市点亮的地区里找）
+  // "北京、上海" 这样的城市栏里认得出哪些城市（只在按城市标星的地区里找）
   function findCities(code, trip) {
     var found = [];
     function add(token, column) {
@@ -120,7 +129,7 @@
     return found;
   }
 
-  // 把"一次旅行一条"的列表合并成一颗星一条（一般按国家，中国、美国按城市），再排成星座的连线顺序：
+  // 把"一次旅行一条"的列表合并成一颗星一条（一般按国家，中国、美国、日本这些按城市），再排成星座的连线顺序：
   // 家乡排最前，其余按第一次去的时间，没填时间的放最后（保持后台里的顺序）
   function groupPlaces(list) {
     var byKey = {};
@@ -132,7 +141,7 @@
       if (!info) return;
       var countryName = en ? info[1] : info[0];
       var spots = [{ key: code, name: countryName, lat: info[2], lon: info[3], isCity: false }];
-      if (CITY_MODE[code]) {
+      if (CITY_STARS[code]) {
         var cities = findCities(code, trip);
         if (cities.length) {
           spots = cities.map(function (c) {
@@ -151,8 +160,8 @@
             countryName: countryName,
             isCity: spot.isCity,
             radius: spot.radius,
-            // 中国、美国没认出地名时只放星星、不点亮任何区域（国家中心点并不是去过的地方）
-            glow: spot.isCity || !(code === "CN" || code === "US"),
+            // 中国大陆没认出地名时只放星星、不点亮周围（国家中心点并不是去过的地方）
+            glow: spot.isCity || code !== "CN",
             lat: spot.lat,
             lon: spot.lon,
             x: spot.lon + 180,
@@ -379,6 +388,35 @@
       return size.w <= 640;
     }
 
+    // 算出每颗星实际画在哪（vx, vy）：平时就是真实位置，放得很大时把挤在一起的推开一点
+    function spreadStars(unit) {
+      places.forEach(function (p) {
+        p.vx = p.x;
+        p.vy = p.y;
+      });
+      if (view.w > SPREAD_BELOW) return;
+      var gap = SPREAD_GAP * unit;
+      for (var round = 0; round < 4; round++) {
+        for (var i = 0; i < places.length; i++) {
+          for (var j = i + 1; j < places.length; j++) {
+            var a = places[i];
+            var b = places[j];
+            var dx = b.vx - a.vx;
+            var dy = b.vy - a.vy;
+            var dist = Math.hypot(dx, dy);
+            if (dist >= gap) continue;
+            var ux = dist ? dx / dist : 1;
+            var uy = dist ? dy / dist : 0;
+            var push = (gap - dist) / 2;
+            a.vx -= ux * push;
+            a.vy -= uy * push;
+            b.vx += ux * push;
+            b.vy += uy * push;
+          }
+        }
+      }
+    }
+
     function render() {
       if (!size.w) return;
       var h = (view.w * size.h) / size.w;
@@ -394,14 +432,19 @@
       litDots.style.strokeWidth = (px + (isSmall() ? 0.15 : 0.3)) * unit + "px";
       selectedDots.style.strokeWidth = (px + 0.6) * unit + "px";
       selectedDots.setAttribute("d", (selected && dotCache[dotStep].byPlace[selected.key]) || "");
-      segments.forEach(function (s) {
+      spreadStars(unit);
+      segments.forEach(function (s, n) {
         s.style.strokeWidth = 1 * unit + "px";
+        s.setAttribute("x1", path[n].vx);
+        s.setAttribute("y1", path[n].vy);
+        s.setAttribute("x2", path[n + 1].vx);
+        s.setAttribute("y2", path[n + 1].vy);
       });
       // 星星和文字保持固定的屏幕大小
       // 手机上看全图时星星缩小一些，放大后恢复
       var shrink = isSmall() && view.w > 150 ? 0.7 : 1;
       places.forEach(function (p) {
-        p.group.setAttribute("transform", "translate(" + p.x + " " + p.y + ") scale(" + unit + ")");
+        p.group.setAttribute("transform", "translate(" + p.vx + " " + p.vy + ") scale(" + unit + ")");
         p.star.setAttribute("transform", "scale(" + (p.home ? 6.5 : 5.5) * shrink + ")");
       });
       layoutLabels(unit, left, top);
@@ -420,7 +463,7 @@
 
     function layoutLabels(unit, left, top) {
       var points = places.map(function (p) {
-        return { p: p, x: (p.x - left) / unit, y: (p.y - top) / unit };
+        return { p: p, x: (p.vx - left) / unit, y: (p.vy - top) / unit };
       });
       var taken = points.map(function (o) {
         return { l: o.x - 5, r: o.x + 5, t: o.y - 5, b: o.y + 5, owner: o.p };
@@ -516,8 +559,8 @@
         if (o !== p) nearest = Math.min(nearest, Math.hypot(o.x - p.x, o.y - p.y));
       });
       var w = view.w;
-      if (isFinite(nearest) && (nearest / w) * size.w < 20) {
-        w = Math.max(MIN_VIEW_W, Math.min(w, (nearest * size.w) / 28));
+      if (w > SPREAD_BELOW && isFinite(nearest) && (nearest / w) * size.w < 20) {
+        w = Math.max(SPREAD_BELOW, Math.min(w, (nearest * size.w) / 28));
       }
       var h = (w * size.h) / size.w;
       var fx = (p.x - (view.cx - w / 2)) / w;
@@ -554,22 +597,18 @@
       updateHint();
     }
 
-    // 手机看全图时欧洲这类地方星星叠在一起，手指点不准：先放大到这一片，分开了再点
+    // 星星叠在一起点不准时（手机看全图的欧洲、东京和镰仓这种紧挨着的）：先一次放大到位，
+    // 放大到这个程度后挤着的星星会被推开，所以最多点 3 下就能打开卡片（放大、看名字、开卡片）
     function zoomIntoCluster(p) {
-      if (!isSmall() || view.w <= MIN_VIEW_W + 0.01) return false;
-      var reach = (12 * view.w) / size.w; // 屏幕上 12px 以内算挤在一起
-      var group = places.filter(function (o) {
-        return Math.hypot(o.x - p.x, o.y - p.y) <= reach;
+      if (view.w <= SPREAD_BELOW) return false;
+      // 手机上 12px 以内算挤在一起；鼠标点得准，6px 以内（几乎完全叠住）才算
+      var reach = ((isSmall() ? 12 : 6) * view.w) / size.w;
+      var crowded = places.some(function (o) {
+        return o !== p && Math.hypot(o.vx - p.vx, o.vy - p.vy) <= reach;
       });
-      if (group.length < 2) return false;
-      var cx = 0;
-      var cy = 0;
-      group.forEach(function (o) {
-        cx += o.x / group.length;
-        cy += o.y / group.length;
-      });
+      if (!crowded) return false;
       select(null);
-      animateTo(cx, cy, view.w / 3);
+      animateTo(p.x, p.y, SPREAD_BELOW - 2); // 对着点到的那颗放大，它一定还在画面里
       return true;
     }
 
