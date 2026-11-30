@@ -2218,3 +2218,386 @@ main.page-loading {
     display: none;
   }
 }
+
+/* ===== 滚动进入动画（js/reveal.js 给卡片加 .reveal / .reveal-in） ===== */
+/* 用 translate 而不是 transform，避免和卡片悬停的 transform 上浮冲突；
+   动画结束后 JS 会把这两个 class 拿掉，所以不影响之后的悬停 */
+.reveal:not(.reveal-in) {
+  opacity: 0;
+  translate: 0 16px;
+}
+
+.reveal-in {
+  animation: reveal-up 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms) backwards;
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+/* ===== 卡片悬停反馈：轻轻上浮 + 金色描边 + 柔和光晕 ===== */
+.devlog-card,
+.review-card,
+.placeholder-card:not(.portfolio-card),
+.rank-list li,
+.portfolio-slide .portfolio-card {
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* 只在真有鼠标的设备上做悬停，避免手机上点一下之后卡在"悬停"状态 */
+@media (hover: hover) {
+  .devlog-card:hover,
+  .review-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), 0 0 18px rgba(212, 175, 55, 0.12);
+  }
+
+  /* 不能点的卡片（关于我、排行榜）动静小一点，免得让人以为能点 */
+  .placeholder-card:not(.portfolio-card):hover,
+  .rank-list li:hover {
+    transform: translateY(-2px);
+    border-color: rgba(212, 175, 55, 0.4);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), 0 0 14px rgba(212, 175, 55, 0.08);
+  }
+
+  /* 作品轮播：只有中间那张有悬停效果，两侧的卡片不动 */
+  .portfolio-slide.is-active .portfolio-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(212, 175, 55, 0.5);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 20px rgba(212, 175, 55, 0.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal:not(.reveal-in) {
+    opacity: 1;
+    translate: none;
+  }
+  .reveal-in {
+    animation: none;
+  }
+  .devlog-card:hover,
+  .review-card:hover,
+  .placeholder-card:not(.portfolio-card):hover,
+  .rank-list li:hover,
+  .portfolio-slide.is-active .portfolio-card:hover {
+    transform: none;
+  }
+}
+
+/* ===== 旅行足迹星图（travel.html / js/travel.js） ===== */
+.travel-stats {
+  margin: -20px 0 16px;
+  color: var(--tarot-gold);
+  font-size: 0.92rem;
+}
+
+.travel-frame {
+  position: relative;
+  scroll-margin-top: calc(var(--nav-height) + 12px);
+}
+
+.travel-map {
+  position: relative;
+  aspect-ratio: 360 / 168;
+  background: rgba(8, 10, 24, 0.82);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.travel-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: pan-y; /* 单指上下滑还是滚页面；横向拖和双指交给地图 */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.travel-map.is-dragging svg {
+  cursor: grabbing;
+}
+
+.travel-dots {
+  fill: none;
+  stroke: #3c4473;
+  stroke-linecap: round;
+}
+
+.travel-lines line {
+  stroke: var(--tarot-gold);
+  stroke-opacity: 0.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: travel-draw 0.7s ease backwards;
+}
+
+@keyframes travel-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+}
+
+.travel-star {
+  cursor: pointer;
+}
+
+.travel-hit {
+  fill: transparent;
+}
+
+.travel-shine {
+  fill: var(--tarot-gold);
+  filter: drop-shadow(0 0 3px rgba(212, 175, 55, 0.75));
+  animation: travel-twinkle 3.2s ease-in-out infinite;
+}
+
+.travel-star.is-home .travel-shine {
+  fill: #f4d975;
+}
+
+@keyframes travel-twinkle {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.travel-home-ring,
+.travel-select-ring {
+  fill: none;
+  stroke: var(--tarot-gold);
+  stroke-width: 1;
+}
+
+.travel-home-ring {
+  stroke-opacity: 0.7;
+}
+
+.travel-select-ring {
+  opacity: 0;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.travel-star.is-selected .travel-select-ring,
+.travel-star:hover .travel-select-ring {
+  opacity: 1;
+}
+
+.travel-label {
+  fill: var(--text-main);
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: #080a18;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.travel-zoom {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 6px;
+}
+
+.travel-zoom[hidden],
+.travel-chips[hidden],
+.travel-card[hidden] {
+  display: none;
+}
+
+.travel-zoom button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-panel-solid);
+  color: var(--text-main);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.travel-zoom button:hover:not(:disabled) {
+  border-color: var(--tarot-gold);
+}
+
+.travel-zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.travel-card {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 270px;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: 16px 18px;
+  background: var(--bg-panel-solid);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.travel-card.is-left {
+  right: auto;
+  left: 12px;
+  max-height: calc(100% - 64px); /* 别盖住左下角的缩放按钮 */
+}
+
+.travel-card h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.35rem;
+  margin: 0 28px 2px 0;
+}
+
+.travel-card-meta {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--tarot-gold);
+}
+
+.travel-card-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.travel-card-close:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.travel-trip {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.travel-trip-head {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.travel-trip-note {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--text-dim);
+  white-space: pre-line;
+}
+
+.travel-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.travel-photos button {
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  overflow: hidden;
+  background: none;
+  cursor: zoom-in;
+}
+
+.travel-photos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.travel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.travel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-panel);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.travel-chip:hover,
+.travel-chip.is-selected {
+  border-color: var(--tarot-gold);
+}
+
+.travel-chip-star {
+  color: var(--tarot-gold);
+}
+
+.travel-chip-date {
+  color: var(--text-dim);
+  font-size: 0.76rem;
+}
+
+/* 窄屏：地图框做高一些方便点星星，卡片排到地图下面 */
+@media (max-width: 720px) {
+  .travel-map {
+    aspect-ratio: 1 / 1;
+  }
+
+  .travel-card,
+  .travel-card.is-left {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 12px;
+  }
+
+  .travel-card {
+    position: relative; /* 关闭按钮靠它定位 */
+    top: auto;
+    right: auto;
+    left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .travel-lines line,
+  .travel-shine {
+    animation: none;
+  }
+}

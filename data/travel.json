@@ -1,0 +1,250 @@
+{
+  "intro": "走过的地方，一颗一颗点亮，连成属于自己的星座。",
+  "intro_en": "Every place I've been lights up a star. Together they make a constellation of my own.",
+  "places": [
+    {
+      "country": "JP",
+      "home": false,
+      "date": "2024-08",
+      "cities": "东京、大阪、镰仓",
+      "cities_en": "Tokyo, Osaka, Kamakura",
+      "note": "日本旅游",
+      "note_en": "Sightseeing in Japan"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "date": "2024-08",
+      "cities": "拉斯维加斯",
+      "cities_en": "Las Vegas"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "date": "2024-08",
+      "cities": "波士顿",
+      "cities_en": "Boston",
+      "note": "来上学（之后几年都在这里）",
+      "note_en": "Started school here (based here for the next few years)"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "date": "2024-10",
+      "cities": "纽约",
+      "cities_en": "New York",
+      "note": "看音乐剧",
+      "note_en": "Saw a musical"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "date": "2025-03",
+      "cities": "旧金山",
+      "cities_en": "San Francisco",
+      "note": "第一次去 GDC",
+      "note_en": "My first GDC"
+    },
+    {
+      "country": "CN",
+      "home": false,
+      "date": "2025-06",
+      "cities": "北京",
+      "cities_en": "Beijing",
+      "note": "去环球影城",
+      "note_en": "Universal Studios"
+    },
+    {
+      "country": "JP",
+      "home": false,
+      "date": "2025-07",
+      "cities": "东京",
+      "cities_en": "Tokyo",
+      "note": "早稻田夏校",
+      "note_en": "Waseda summer school"
+    },
+    {
+      "country": "JP",
+      "home": false,
+      "date": "2025-07",
+      "cities": "京都",
+      "cities_en": "Kyoto",
+      "note": "BitSummit",
+      "note_en": "BitSummit"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "date": "2026-03",
+      "cities": "旧金山",
+      "cities_en": "San Francisco",
+      "note": "GDC",
+      "note_en": "GDC"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "date": "2026-03",
+      "cities": "旧金山",
+      "cities_en": "San Francisco",
+      "note": "FF 音乐会",
+      "note_en": "Final Fantasy concert"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "date": "2026-03",
+      "cities": "波士顿",
+      "cities_en": "Boston",
+      "note": "日语演讲比赛 + PAX East",
+      "note_en": "Japanese speech contest + PAX East"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "date": "2026-04",
+      "cities": "加州",
+      "cities_en": "California",
+      "note": "最终幻想14粉丝节",
+      "note_en": "Final Fantasy XIV Fan Festival"
+    },
+    {
+      "country": "JP",
+      "home": false,
+      "date": "2026-05",
+      "cities": "京都",
+      "cities_en": "Kyoto",
+      "note": "BitSummit",
+      "note_en": "BitSummit"
+    },
+    {
+      "country": "DK",
+      "home": false,
+      "date": "2026-08",
+      "cities": "哥本哈根",
+      "cities_en": "Copenhagen",
+      "note": "DIS",
+      "note_en": "DIS"
+    },
+    {
+      "country": "DE",
+      "home": false,
+      "date": "2026-08",
+      "cities": "科隆",
+      "cities_en": "Cologne",
+      "note": "Gamescom",
+      "note_en": "Gamescom"
+    },
+    {
+      "country": "DK",
+      "home": false,
+      "date": "2026-09",
+      "cities": "比隆",
+      "cities_en": "Billund",
+      "note": "Study trip：LEGO House",
+      "note_en": "Study trip: LEGO House"
+    },
+    {
+      "country": "NO",
+      "home": false,
+      "date": "2026-09",
+      "cities": "奥斯陆",
+      "cities_en": "Oslo"
+    },
+    {
+      "country": "LT",
+      "home": false,
+      "date": "2026-09",
+      "cities": "考纳斯",
+      "cities_en": "Kaunas",
+      "note": "十字架山",
+      "note_en": "Hill of Crosses"
+    },
+    {
+      "country": "GE",
+      "home": false,
+      "date": "2026-10",
+      "cities": "第比利斯",
+      "cities_en": "Tbilisi",
+      "note": "纪念碑",
+      "note_en": "The monument"
+    },
+    {
+      "country": "DE",
+      "home": false,
+      "date": "2026-10",
+      "cities": "柏林、汉堡",
+      "cities_en": "Berlin, Hamburg",
+      "note": "Study trip + Polaris",
+      "note_en": "Study trip + Polaris"
+    },
+    {
+      "country": "DE",
+      "home": false,
+      "date": "2026-10",
+      "cities": "慕尼黑",
+      "cities_en": "Munich",
+      "note": "新天鹅堡",
+      "note_en": "Neuschwanstein Castle"
+    },
+    {
+      "country": "AT",
+      "home": false,
+      "date": "2026-10",
+      "cities": "维也纳",
+      "cities_en": "Vienna"
+    },
+    {
+      "country": "ES",
+      "home": false,
+      "date": "2026-11",
+      "cities": "巴塞罗那",
+      "cities_en": "Barcelona",
+      "note": "圣家堂",
+      "note_en": "Sagrada Família"
+    },
+    {
+      "country": "FR",
+      "home": false,
+      "date": "2026-11",
+      "cities": "尼斯",
+      "cities_en": "Nice",
+      "note": "海滩",
+      "note_en": "The beach"
+    },
+    {
+      "country": "FR",
+      "home": false,
+      "date": "2026-11",
+      "cities": "巴黎",
+      "cities_en": "Paris",
+      "note": "卢浮宫、铁塔",
+      "note_en": "The Louvre and the Eiffel Tower"
+    },
+    {
+      "country": "IS",
+      "home": false,
+      "date": "2026-11",
+      "cities": "凯夫拉维克",
+      "cities_en": "Keflavík",
+      "note": "黑沙滩、钻石沙滩",
+      "note_en": "Black sand beach and Diamond Beach"
+    },
+    {
+      "country": "HU",
+      "home": false,
+      "date": "2026-11",
+      "cities": "布达佩斯",
+      "cities_en": "Budapest"
+    },
+    {
+      "country": "IT",
+      "home": false,
+      "date": "2026-11",
+      "cities": "米兰",
+      "cities_en": "Milan",
+      "note": "米兰游戏周",
+      "note_en": "Milan Games Week"
+    }
+  ]
+}

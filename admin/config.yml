@@ -200,3 +200,239 @@ collections:
                 field: { label: "图片", name: "image", widget: "image" }
               - { label: "正文（支持空行分段、**加粗**、*斜体*）", name: "body", widget: "text" }
               - { label: "[EN] 正文（英文，支持空行分段、**加粗**、*斜体*）", name: "body_en", widget: "text", required: false }
+
+  - name: "travel"
+    label: "旅行足迹"
+    files:
+      - name: "travel"
+        label: "旅行足迹页面"
+        file: "data/travel.json"
+        fields:
+          - { label: "页面副标题", name: "intro", widget: "string" }
+          - { label: "[EN] 页面副标题（英文）", name: "intro_en", widget: "string", required: false }
+          - label: "足迹列表"
+            label_singular: "一次旅行"
+            hint: "一次旅行填一条。同一个国家去过几次就填几条，星图上只会亮一颗星。"
+            name: "places"
+            widget: "list"
+            required: false
+            summary: "{{date}} {{country}} {{cities}}"
+            fields:
+              - label: "国家 / 地区（点开后可以直接打字搜索）"
+                name: "country"
+                widget: "select"
+                options:
+                  - { label: "中国 · China", value: "CN" }
+                  - { label: "香港 · Hong Kong", value: "HK" }
+                  - { label: "澳门 · Macao", value: "MO" }
+                  - { label: "台湾 · Taiwan", value: "TW" }
+                  - { label: "日本 · Japan", value: "JP" }
+                  - { label: "韩国 · South Korea", value: "KR" }
+                  - { label: "朝鲜 · North Korea", value: "KP" }
+                  - { label: "蒙古 · Mongolia", value: "MN" }
+                  - { label: "越南 · Vietnam", value: "VN" }
+                  - { label: "老挝 · Laos", value: "LA" }
+                  - { label: "柬埔寨 · Cambodia", value: "KH" }
+                  - { label: "泰国 · Thailand", value: "TH" }
+                  - { label: "缅甸 · Myanmar", value: "MM" }
+                  - { label: "马来西亚 · Malaysia", value: "MY" }
+                  - { label: "新加坡 · Singapore", value: "SG" }
+                  - { label: "印度尼西亚 · Indonesia", value: "ID" }
+                  - { label: "菲律宾 · Philippines", value: "PH" }
+                  - { label: "文莱 · Brunei", value: "BN" }
+                  - { label: "东帝汶 · Timor-Leste", value: "TL" }
+                  - { label: "印度 · India", value: "IN" }
+                  - { label: "巴基斯坦 · Pakistan", value: "PK" }
+                  - { label: "孟加拉国 · Bangladesh", value: "BD" }
+                  - { label: "尼泊尔 · Nepal", value: "NP" }
+                  - { label: "不丹 · Bhutan", value: "BT" }
+                  - { label: "斯里兰卡 · Sri Lanka", value: "LK" }
+                  - { label: "马尔代夫 · Maldives", value: "MV" }
+                  - { label: "阿富汗 · Afghanistan", value: "AF" }
+                  - { label: "哈萨克斯坦 · Kazakhstan", value: "KZ" }
+                  - { label: "乌兹别克斯坦 · Uzbekistan", value: "UZ" }
+                  - { label: "土库曼斯坦 · Turkmenistan", value: "TM" }
+                  - { label: "吉尔吉斯斯坦 · Kyrgyzstan", value: "KG" }
+                  - { label: "塔吉克斯坦 · Tajikistan", value: "TJ" }
+                  - { label: "伊朗 · Iran", value: "IR" }
+                  - { label: "伊拉克 · Iraq", value: "IQ" }
+                  - { label: "沙特阿拉伯 · Saudi Arabia", value: "SA" }
+                  - { label: "阿联酋 · United Arab Emirates", value: "AE" }
+                  - { label: "卡塔尔 · Qatar", value: "QA" }
+                  - { label: "巴林 · Bahrain", value: "BH" }
+                  - { label: "科威特 · Kuwait", value: "KW" }
+                  - { label: "阿曼 · Oman", value: "OM" }
+                  - { label: "也门 · Yemen", value: "YE" }
+                  - { label: "约旦 · Jordan", value: "JO" }
+                  - { label: "黎巴嫩 · Lebanon", value: "LB" }
+                  - { label: "叙利亚 · Syria", value: "SY" }
+                  - { label: "以色列 · Israel", value: "IL" }
+                  - { label: "巴勒斯坦 · Palestine", value: "PS" }
+                  - { label: "土耳其 · Turkey", value: "TR" }
+                  - { label: "塞浦路斯 · Cyprus", value: "CY" }
+                  - { label: "格鲁吉亚 · Georgia", value: "GE" }
+                  - { label: "亚美尼亚 · Armenia", value: "AM" }
+                  - { label: "阿塞拜疆 · Azerbaijan", value: "AZ" }
+                  - { label: "英国 · United Kingdom", value: "GB" }
+                  - { label: "爱尔兰 · Ireland", value: "IE" }
+                  - { label: "冰岛 · Iceland", value: "IS" }
+                  - { label: "挪威 · Norway", value: "NO" }
+                  - { label: "瑞典 · Sweden", value: "SE" }
+                  - { label: "芬兰 · Finland", value: "FI" }
+                  - { label: "丹麦 · Denmark", value: "DK" }
+                  - { label: "爱沙尼亚 · Estonia", value: "EE" }
+                  - { label: "拉脱维亚 · Latvia", value: "LV" }
+                  - { label: "立陶宛 · Lithuania", value: "LT" }
+                  - { label: "法国 · France", value: "FR" }
+                  - { label: "摩纳哥 · Monaco", value: "MC" }
+                  - { label: "安道尔 · Andorra", value: "AD" }
+                  - { label: "西班牙 · Spain", value: "ES" }
+                  - { label: "葡萄牙 · Portugal", value: "PT" }
+                  - { label: "意大利 · Italy", value: "IT" }
+                  - { label: "梵蒂冈 · Vatican City", value: "VA" }
+                  - { label: "圣马力诺 · San Marino", value: "SM" }
+                  - { label: "马耳他 · Malta", value: "MT" }
+                  - { label: "瑞士 · Switzerland", value: "CH" }
+                  - { label: "列支敦士登 · Liechtenstein", value: "LI" }
+                  - { label: "奥地利 · Austria", value: "AT" }
+                  - { label: "德国 · Germany", value: "DE" }
+                  - { label: "荷兰 · Netherlands", value: "NL" }
+                  - { label: "比利时 · Belgium", value: "BE" }
+                  - { label: "卢森堡 · Luxembourg", value: "LU" }
+                  - { label: "波兰 · Poland", value: "PL" }
+                  - { label: "捷克 · Czechia", value: "CZ" }
+                  - { label: "斯洛伐克 · Slovakia", value: "SK" }
+                  - { label: "匈牙利 · Hungary", value: "HU" }
+                  - { label: "斯洛文尼亚 · Slovenia", value: "SI" }
+                  - { label: "克罗地亚 · Croatia", value: "HR" }
+                  - { label: "波黑 · Bosnia and Herzegovina", value: "BA" }
+                  - { label: "塞尔维亚 · Serbia", value: "RS" }
+                  - { label: "黑山 · Montenegro", value: "ME" }
+                  - { label: "科索沃 · Kosovo", value: "XK" }
+                  - { label: "阿尔巴尼亚 · Albania", value: "AL" }
+                  - { label: "北马其顿 · North Macedonia", value: "MK" }
+                  - { label: "希腊 · Greece", value: "GR" }
+                  - { label: "保加利亚 · Bulgaria", value: "BG" }
+                  - { label: "罗马尼亚 · Romania", value: "RO" }
+                  - { label: "摩尔多瓦 · Moldova", value: "MD" }
+                  - { label: "乌克兰 · Ukraine", value: "UA" }
+                  - { label: "白俄罗斯 · Belarus", value: "BY" }
+                  - { label: "俄罗斯 · Russia", value: "RU" }
+                  - { label: "美国 · United States", value: "US" }
+                  - { label: "加拿大 · Canada", value: "CA" }
+                  - { label: "墨西哥 · Mexico", value: "MX" }
+                  - { label: "危地马拉 · Guatemala", value: "GT" }
+                  - { label: "伯利兹 · Belize", value: "BZ" }
+                  - { label: "萨尔瓦多 · El Salvador", value: "SV" }
+                  - { label: "洪都拉斯 · Honduras", value: "HN" }
+                  - { label: "尼加拉瓜 · Nicaragua", value: "NI" }
+                  - { label: "哥斯达黎加 · Costa Rica", value: "CR" }
+                  - { label: "巴拿马 · Panama", value: "PA" }
+                  - { label: "古巴 · Cuba", value: "CU" }
+                  - { label: "牙买加 · Jamaica", value: "JM" }
+                  - { label: "海地 · Haiti", value: "HT" }
+                  - { label: "多米尼加共和国 · Dominican Republic", value: "DO" }
+                  - { label: "巴哈马 · Bahamas", value: "BS" }
+                  - { label: "巴巴多斯 · Barbados", value: "BB" }
+                  - { label: "特立尼达和多巴哥 · Trinidad and Tobago", value: "TT" }
+                  - { label: "安提瓜和巴布达 · Antigua and Barbuda", value: "AG" }
+                  - { label: "多米尼克 · Dominica", value: "DM" }
+                  - { label: "格林纳达 · Grenada", value: "GD" }
+                  - { label: "圣基茨和尼维斯 · Saint Kitts and Nevis", value: "KN" }
+                  - { label: "圣卢西亚 · Saint Lucia", value: "LC" }
+                  - { label: "圣文森特和格林纳丁斯 · Saint Vincent and the Grenadines", value: "VC" }
+                  - { label: "波多黎各 · Puerto Rico", value: "PR" }
+                  - { label: "格陵兰 · Greenland", value: "GL" }
+                  - { label: "巴西 · Brazil", value: "BR" }
+                  - { label: "阿根廷 · Argentina", value: "AR" }
+                  - { label: "智利 · Chile", value: "CL" }
+                  - { label: "秘鲁 · Peru", value: "PE" }
+                  - { label: "玻利维亚 · Bolivia", value: "BO" }
+                  - { label: "巴拉圭 · Paraguay", value: "PY" }
+                  - { label: "乌拉圭 · Uruguay", value: "UY" }
+                  - { label: "哥伦比亚 · Colombia", value: "CO" }
+                  - { label: "委内瑞拉 · Venezuela", value: "VE" }
+                  - { label: "厄瓜多尔 · Ecuador", value: "EC" }
+                  - { label: "圭亚那 · Guyana", value: "GY" }
+                  - { label: "苏里南 · Suriname", value: "SR" }
+                  - { label: "埃及 · Egypt", value: "EG" }
+                  - { label: "利比亚 · Libya", value: "LY" }
+                  - { label: "突尼斯 · Tunisia", value: "TN" }
+                  - { label: "阿尔及利亚 · Algeria", value: "DZ" }
+                  - { label: "摩洛哥 · Morocco", value: "MA" }
+                  - { label: "毛里塔尼亚 · Mauritania", value: "MR" }
+                  - { label: "马里 · Mali", value: "ML" }
+                  - { label: "尼日尔 · Niger", value: "NE" }
+                  - { label: "乍得 · Chad", value: "TD" }
+                  - { label: "苏丹 · Sudan", value: "SD" }
+                  - { label: "南苏丹 · South Sudan", value: "SS" }
+                  - { label: "厄立特里亚 · Eritrea", value: "ER" }
+                  - { label: "吉布提 · Djibouti", value: "DJ" }
+                  - { label: "索马里 · Somalia", value: "SO" }
+                  - { label: "埃塞俄比亚 · Ethiopia", value: "ET" }
+                  - { label: "肯尼亚 · Kenya", value: "KE" }
+                  - { label: "乌干达 · Uganda", value: "UG" }
+                  - { label: "卢旺达 · Rwanda", value: "RW" }
+                  - { label: "布隆迪 · Burundi", value: "BI" }
+                  - { label: "坦桑尼亚 · Tanzania", value: "TZ" }
+                  - { label: "莫桑比克 · Mozambique", value: "MZ" }
+                  - { label: "马拉维 · Malawi", value: "MW" }
+                  - { label: "赞比亚 · Zambia", value: "ZM" }
+                  - { label: "津巴布韦 · Zimbabwe", value: "ZW" }
+                  - { label: "博茨瓦纳 · Botswana", value: "BW" }
+                  - { label: "纳米比亚 · Namibia", value: "NA" }
+                  - { label: "南非 · South Africa", value: "ZA" }
+                  - { label: "莱索托 · Lesotho", value: "LS" }
+                  - { label: "斯威士兰 · Eswatini", value: "SZ" }
+                  - { label: "安哥拉 · Angola", value: "AO" }
+                  - { label: "刚果（金） · DR Congo", value: "CD" }
+                  - { label: "刚果（布） · Republic of the Congo", value: "CG" }
+                  - { label: "加蓬 · Gabon", value: "GA" }
+                  - { label: "赤道几内亚 · Equatorial Guinea", value: "GQ" }
+                  - { label: "喀麦隆 · Cameroon", value: "CM" }
+                  - { label: "中非 · Central African Republic", value: "CF" }
+                  - { label: "尼日利亚 · Nigeria", value: "NG" }
+                  - { label: "贝宁 · Benin", value: "BJ" }
+                  - { label: "多哥 · Togo", value: "TG" }
+                  - { label: "加纳 · Ghana", value: "GH" }
+                  - { label: "科特迪瓦 · Ivory Coast", value: "CI" }
+                  - { label: "布基纳法索 · Burkina Faso", value: "BF" }
+                  - { label: "利比里亚 · Liberia", value: "LR" }
+                  - { label: "塞拉利昂 · Sierra Leone", value: "SL" }
+                  - { label: "几内亚 · Guinea", value: "GN" }
+                  - { label: "几内亚比绍 · Guinea-Bissau", value: "GW" }
+                  - { label: "塞内加尔 · Senegal", value: "SN" }
+                  - { label: "冈比亚 · Gambia", value: "GM" }
+                  - { label: "佛得角 · Cape Verde", value: "CV" }
+                  - { label: "圣多美和普林西比 · Sao Tome and Principe", value: "ST" }
+                  - { label: "科摩罗 · Comoros", value: "KM" }
+                  - { label: "马达加斯加 · Madagascar", value: "MG" }
+                  - { label: "毛里求斯 · Mauritius", value: "MU" }
+                  - { label: "塞舌尔 · Seychelles", value: "SC" }
+                  - { label: "澳大利亚 · Australia", value: "AU" }
+                  - { label: "新西兰 · New Zealand", value: "NZ" }
+                  - { label: "巴布亚新几内亚 · Papua New Guinea", value: "PG" }
+                  - { label: "斐济 · Fiji", value: "FJ" }
+                  - { label: "所罗门群岛 · Solomon Islands", value: "SB" }
+                  - { label: "瓦努阿图 · Vanuatu", value: "VU" }
+                  - { label: "萨摩亚 · Samoa", value: "WS" }
+                  - { label: "汤加 · Tonga", value: "TO" }
+                  - { label: "基里巴斯 · Kiribati", value: "KI" }
+                  - { label: "图瓦卢 · Tuvalu", value: "TV" }
+                  - { label: "瑙鲁 · Nauru", value: "NR" }
+                  - { label: "马绍尔群岛 · Marshall Islands", value: "MH" }
+                  - { label: "密克罗尼西亚 · Micronesia", value: "FM" }
+                  - { label: "帕劳 · Palau", value: "PW" }
+                  - { label: "关岛 · Guam", value: "GU" }
+                  - { label: "南极洲 · Antarctica", value: "AQ" }
+              - { label: "这是家乡（星星外面多一个圈，星座连线从这里开始）", name: "home", widget: "boolean", default: false, required: false }
+              - { label: "时间（写成 2025 或 2025-07，可以不填；星座按时间顺序连线）", name: "date", widget: "string", required: false, pattern: ['^\d{4}([-.](0?[1-9]|1[0-2]))?$', "写成 2025 或 2025-07"] }
+              - { label: "城市（比如：京都、东京）", name: "cities", widget: "string", required: false }
+              - { label: "[EN] 城市", name: "cities_en", widget: "string", required: false }
+              - { label: "回忆（一两句话）", name: "note", widget: "text", required: false }
+              - { label: "[EN] 回忆", name: "note_en", widget: "text", required: false }
+              - label: "照片（可多张，点击可看大图）"
+                name: "photos"
+                widget: "list"
+                required: false
+                field: { label: "照片", name: "photo", widget: "image" }

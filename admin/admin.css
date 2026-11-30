@@ -581,3 +581,33 @@ hr {
     padding: 20px 16px 120px !important;
   }
 }
+
+/* ---------- 下拉选择框（旅行足迹里选国家） ---------- */
+[class*="ControlContainer"] [class$="-control"] {
+  background: #0a0c1d !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+[class*="ControlContainer"] [class$="-control"]:focus-within {
+  border-color: var(--a-gold) !important;
+}
+
+[class*="ControlContainer"] [class$="-control"] div {
+  color: #e8e9f5 !important;
+}
+
+/* 弹出的菜单整体反色成深色：这样键盘上下移动时的高亮仍然看得出来 */
+[class*="ControlContainer"] [class$="-menu"] {
+  filter: invert(0.94) hue-rotate(180deg);
+  z-index: 30 !important;
+}
+
+/* 下拉框里打字用的输入框不要套自己的边框和底色 */
+[class*="ControlContainer"] [class$="-control"] input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
