@@ -1,6 +1,9 @@
-// 旅行足迹星图：读 data/travel.json，在点阵世界地图上把去过的国家点成星星，按时间连成"星座"。
+// 旅行足迹星图：读 data/travel.json，在点阵世界地图上把去过的地方点亮、放上星星，按时间连成"星座"。
+// 多数国家整片小点变暗金色；中国、美国、香港、澳门、台湾按城市算，只点亮去过的地方周围一小团。
+// “纯享版”开关（进页面默认打开）：不画连线、不显示地名和下面的名单；点一颗星显示名字，
+// 再点一次打开卡片。地图上方有一行小提示教访客这么点，打开过一次卡片就不再出现。
 // 地图可以拖动平移、用按钮或双指缩放；点星星或下面的名字弹出这个国家的卡片（照片点击看大图）。
-// 依赖 i18n.js、lightbox.js、countries.js、worldmap.js。
+// 依赖 i18n.js、lightbox.js、countries.js、cities.js、mapdots.js。
 (function () {
   function reveal() {
     var main = document.querySelector("main");
@@ -13,7 +16,10 @@
   var LAT_TOP = 83;
   var MAP_W = 360;
   var MAP_H = 141;
-  var MIN_VIEW_W = 28; // 放到最大时视野有多少个经度宽
+  var MIN_VIEW_W = 18; // 放到最大时视野有多少个经度宽
+  var CITY_MODE = { CN: true, US: true, HK: true, MO: true, TW: true };
+  var PURE_KEY = "alaaa-travel-pure";
+  var CITY_RADIUS = 3; // 城市周围点亮多大一圈（度）
   var DOT_STEP = 1.8;
   // 放大到视野小于这么多经度时换一套更密的点，不然陆地形状会看不出来
   var FINE_STEP = 0.9;
@@ -37,36 +43,52 @@
     return el;
   }
 
-  function inRing(x, y, r) {
-    var inside = false;
-    for (var i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
-      if (
-        r[i + 1] > y !== r[j + 1] > y &&
-        x < ((r[j] - r[i]) * (y - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]
-      ) {
-        inside = !inside;
-      }
+  // 把预先算好的 [行, 起始列, 连续点数] 展开成一个个点，逐个交给 fn
+  function eachDot(step, runs, fn) {
+    for (var i = 0; i < runs.length; i += 3) {
+      var y = step / 2 + runs[i] * step;
+      for (var n = 0; n < runs[i + 2]; n++) fn(step / 2 + (runs[i + 1] + n) * step, y);
     }
-    return inside;
   }
 
-  // 所有陆地小点拼成一条 path（每个点是一段长度为 0、圆头的线），一个元素就能画完几千个点
-  function dotPath(step) {
-    var d = "";
-    function hit(rings, lon, lat) {
-      for (var i = 0; i < rings.length; i++) if (inRing(lon, lat, rings[i])) return true;
-      return false;
-    }
-    for (var y = step / 2; y < MAP_H; y += step) {
-      for (var x = step / 2; x < MAP_W; x += step) {
-        var lon = x - 180;
-        var lat = LAT_TOP - y;
-        if (hit(window.TRAVEL_LAND, lon, lat) && !hit(window.TRAVEL_WATER, lon, lat)) {
-          d += "M" + x.toFixed(1) + " " + y.toFixed(1) + "h0";
+  // 同一组的小点拼成一条 path（每个点是一段长度为 0、圆头的线），一个元素就能画完几千个点。
+  // 返回 base（普通陆地）、lit（去过的国家和城市）、byPlace（每颗星自己点亮的部分，选中时提亮）
+  function dotPaths(step, places) {
+    var data = window.TRAVEL_DOTS[String(step)];
+    var base = [];
+    var lit = [];
+    var byPlace = {};
+    var countryOwner = {};
+    var cityPlaces = [];
+    places.forEach(function (p) {
+      byPlace[p.key] = [];
+      if (!CITY_MODE[p.code]) countryOwner[p.code] = p.key;
+      else if (p.glow) cityPlaces.push(p);
+    });
+    Object.keys(data).forEach(function (code) {
+      var owner = countryOwner[code];
+      eachDot(step, data[code], function (x, y) {
+        var dot = "M" + x.toFixed(1) + " " + y.toFixed(1) + "h0";
+        if (owner) {
+          lit.push(dot);
+          byPlace[owner].push(dot);
+          return;
         }
-      }
-    }
-    return d;
+        var near = false;
+        cityPlaces.forEach(function (c) {
+          if (Math.hypot(x - c.x, y - c.y) <= (c.radius || CITY_RADIUS)) {
+            near = true;
+            byPlace[c.key].push(dot);
+          }
+        });
+        (near ? lit : base).push(dot);
+      });
+    });
+    var joined = {};
+    Object.keys(byPlace).forEach(function (k) {
+      joined[k] = byPlace[k].join("");
+    });
+    return { base: base.join(""), lit: lit.join(""), byPlace: joined };
   }
 
   // "2025"、"2025-7"、"2025.07" → "2025.07" 这种统一格式；认不出来就当没填
@@ -76,36 +98,77 @@
     return m[2] ? m[1] + "." + ("0" + m[2]).slice(-2) : m[1];
   }
 
-  // 把"一次旅行一条"的列表按国家合并成一颗星一条，再排成星座的连线顺序：
+  // "北京、上海" 这样的城市栏里认得出哪些城市（只在按城市点亮的地区里找）
+  function findCities(code, trip) {
+    var found = [];
+    function add(token, column) {
+      var name = token.trim().replace(/市$/, "").toLowerCase();
+      if (!name) return;
+      window.TRAVEL_CITIES.forEach(function (c) {
+        if (c[0] === code && c[column].toLowerCase() === name && found.indexOf(c) < 0) found.push(c);
+      });
+    }
+    var split = /[、，,\/+＋;；]+/;
+    String(trip.cities || "").split(split).forEach(function (t) {
+      add(t, 1);
+    });
+    if (!found.length) {
+      String(trip.cities_en || "").split(split).forEach(function (t) {
+        add(t, 2);
+      });
+    }
+    return found;
+  }
+
+  // 把"一次旅行一条"的列表合并成一颗星一条（一般按国家，中国、美国按城市），再排成星座的连线顺序：
   // 家乡排最前，其余按第一次去的时间，没填时间的放最后（保持后台里的顺序）
   function groupPlaces(list) {
-    var byCode = {};
+    var byKey = {};
     var places = [];
+    var en = i18n.lang === "en";
     (list || []).forEach(function (trip, order) {
       var code = trip && trip.country;
       var info = code && window.TRAVEL_COUNTRIES[code];
       if (!info) return;
-      var place = byCode[code];
-      if (!place) {
-        place = byCode[code] = {
-          code: code,
-          name: i18n.lang === "en" ? info[1] : info[0],
-          lat: info[2],
-          lon: info[3],
-          x: info[3] + 180,
-          y: LAT_TOP - info[2],
-          continent: info[4],
-          home: false,
-          first: "",
-          order: order,
-          trips: [],
-        };
-        places.push(place);
+      var countryName = en ? info[1] : info[0];
+      var spots = [{ key: code, name: countryName, lat: info[2], lon: info[3], isCity: false }];
+      if (CITY_MODE[code]) {
+        var cities = findCities(code, trip);
+        if (cities.length) {
+          spots = cities.map(function (c) {
+            return { key: code + ":" + c[1], name: en ? c[2] : c[1], lat: c[3], lon: c[4], radius: c[5], isCity: true };
+          });
+        }
       }
-      if (trip.home) place.home = true;
       var date = normDate(trip.date);
-      if (date && (!place.first || date < place.first)) place.first = date;
-      place.trips.push({ data: trip, date: date, order: order });
+      spots.forEach(function (spot) {
+        var place = byKey[spot.key];
+        if (!place) {
+          place = byKey[spot.key] = {
+            key: spot.key,
+            code: code,
+            name: spot.name,
+            countryName: countryName,
+            isCity: spot.isCity,
+            radius: spot.radius,
+            // 中国、美国没认出地名时只放星星、不点亮任何区域（国家中心点并不是去过的地方）
+            glow: spot.isCity || !(code === "CN" || code === "US"),
+            lat: spot.lat,
+            lon: spot.lon,
+            x: spot.lon + 180,
+            y: LAT_TOP - spot.lat,
+            continent: info[4],
+            home: false,
+            first: "",
+            order: order,
+            trips: [],
+          };
+          places.push(place);
+        }
+        if (trip.home) place.home = true;
+        if (date && (!place.first || date < place.first)) place.first = date;
+        place.trips.push({ data: trip, date: date, order: order });
+      });
     });
 
     function byDate(a, b, da, db) {
@@ -131,15 +194,27 @@
   function build(container, places) {
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    var stats = html("p", "travel-stats", null, container);
+    var pure = true; // 默认纯享版，只有访客自己关掉过才记住"关"
+    try {
+      pure = localStorage.getItem(PURE_KEY) !== "0";
+    } catch (e) {}
+
+    var toolbar = html("div", "travel-toolbar", null, container);
+    var stats = html("p", "travel-stats", null, toolbar);
+    var pureBtn = html("button", "travel-pure-toggle", i18n.t("travel.pure"), toolbar);
+    pureBtn.type = "button";
+    pureBtn.title = i18n.t("travel.pureHint");
+    pureBtn.hidden = !places.length;
     if (places.length) {
       var continents = {};
+      var countries = {};
       places.forEach(function (p) {
         continents[p.continent] = true;
+        countries[p.code] = true;
       });
       stats.textContent = i18n
         .t("travel.stats")
-        .replace("{n}", places.length)
+        .replace("{n}", Object.keys(countries).length)
         .replace("{c}", Object.keys(continents).length);
     } else {
       stats.textContent = i18n.t("travel.empty");
@@ -149,42 +224,49 @@
     var box = html("div", "travel-map", null, frame);
     var root = svg("svg", { role: "img", "aria-label": i18n.t("travel.mapLabel") }, box);
     var dots = svg("path", { class: "travel-dots" }, root);
+    var litDots = svg("path", { class: "travel-dots-lit" }, root);
+    var selectedDots = svg("path", { class: "travel-dots-selected" }, root);
     var dotCache = {};
     var dotStep = 0;
     function useDots(step) {
       if (step === dotStep) return;
       dotStep = step;
-      if (!dotCache[step]) dotCache[step] = dotPath(step); // 密的那套第一次放大时才计算
-      dots.setAttribute("d", dotCache[step]);
+      if (!dotCache[step]) dotCache[step] = dotPaths(step, places); // 密的那套第一次放大时才计算
+      dots.setAttribute("d", dotCache[step].base);
+      litDots.setAttribute("d", dotCache[step].lit);
     }
     var lines = svg("g", { class: "travel-lines" }, root);
     var starLayer = svg("g", {}, root);
 
+    // 星座只连知道先后顺序的地方（家乡和填了时间的）；没填时间的只亮星星，免得看起来像最后才去的
+    var path = places.filter(function (p) {
+      return p.home || p.first;
+    });
     var segments = [];
-    for (var i = 1; i < places.length; i++) {
+    for (var i = 1; i < path.length; i++) {
       var seg = svg(
         "line",
         {
-          x1: places[i - 1].x,
-          y1: places[i - 1].y,
-          x2: places[i].x,
-          y2: places[i].y,
+          x1: path[i - 1].x,
+          y1: path[i - 1].y,
+          x2: path[i].x,
+          y2: path[i].y,
           pathLength: 1,
         },
         lines
       );
       // 进场时一段接一段画出来；总时长控制在几秒内
-      seg.style.animationDelay = 0.4 + (i - 1) * Math.min(0.35, 3 / places.length) + "s";
+      seg.style.animationDelay = 0.4 + (i - 1) * Math.min(0.35, 3 / path.length) + "s";
       segments.push(seg);
     }
 
     places.forEach(function (p, idx) {
       var g = svg("g", { class: "travel-star" + (p.home ? " is-home" : "") }, starLayer);
-      p.hit = svg("circle", { class: "travel-hit", r: 13 }, g);
-      if (p.home) svg("circle", { class: "travel-home-ring", r: 11 }, g);
-      svg("circle", { class: "travel-select-ring", r: 15 }, g);
+      p.hit = svg("circle", { class: "travel-hit", r: 12 }, g);
+      if (p.home) svg("circle", { class: "travel-home-ring", r: 8 }, g);
+      svg("circle", { class: "travel-select-ring", r: 10 }, g);
       var shine = svg("g", { class: "travel-shine" }, g);
-      svg("path", { d: STAR_PATH, transform: "scale(" + (p.home ? 9 : 8) + ")" }, shine);
+      p.star = svg("path", { d: STAR_PATH }, shine);
       shine.style.animationDelay = -((idx * 0.73) % 3.2) + "s";
       p.group = g;
       p.label = svg("text", { class: "travel-label", "text-anchor": "middle" }, g);
@@ -192,10 +274,20 @@
       g.addEventListener("click", function (e) {
         e.stopPropagation();
         if (dragMoved) return;
-        select(p, true);
-        // 手机上卡片在地图下面，滚一点让它露出来
-        if (getComputedStyle(card).position !== "absolute") {
-          card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+        if (selected !== p && zoomIntoCluster(p)) return;
+        if (!pure) {
+          select(p, true);
+          showCardOnPhone();
+          return;
+        }
+        // 纯享版：第一次点只显示名字，再点同一颗才打开卡片；地图不自动移动
+        if (selected !== p) {
+          tappedStar = true;
+          select(p);
+        } else if (card.hidden) {
+          placeCard(p, view);
+          openCard(p);
+          showCardOnPhone();
         }
       });
     });
@@ -212,7 +304,9 @@
       return b;
     }
     var zoomIn = zoomButton("+", "travel.zoomIn", function () {
-      animateTo(view.cx, view.cy, view.w / 1.6);
+      // 有选中的地方就对着它放大，不然放大几下它就被推出画面了
+      var target = selected ? { cx: selected.x, cy: selected.y } : view;
+      animateTo(target.cx, target.cy, view.w / 1.6);
     });
     var zoomOut = zoomButton("−", "travel.zoomOut", function () {
       animateTo(view.cx, view.cy, view.w * 1.6);
@@ -223,6 +317,20 @@
       animateTo(home.cx, home.cy, home.w);
       touched = false;
     });
+
+    var hint = html("p", "travel-hint", null, box);
+    var tappedStar = false;
+    var openedCard = false;
+    // 还没点过星星时教"点一颗"，点了第一次之后教"再点一次"，打开过卡片就收起来
+    function updateHint() {
+      var key = "";
+      if (pure && places.length && !openedCard) {
+        if (selected) key = "travel.hintAgain";
+        else if (!tappedStar) key = "travel.hintTap";
+      }
+      hint.hidden = !key;
+      if (key) hint.textContent = i18n.t(key);
+    }
 
     var card = html("div", "travel-card", null, frame);
     card.hidden = true;
@@ -262,19 +370,13 @@
       return v;
     }
 
-    // 宽屏看全图；手机上地图框比较高，放大到铺满高度，横向对准足迹的中心，左右可以拖
+    // 默认不管电脑还是手机都看完整的世界地图，想看细节再放大
     function initialView() {
-      var fillW = (MAP_H * size.w) / size.h;
-      var w = size.w > 640 ? MAP_W : Math.min(MAP_W, Math.max(fillW, 150));
-      var cx = MAP_W / 2;
-      if (w < MAP_W && places.length) {
-        var sum = 0;
-        places.forEach(function (p) {
-          sum += p.x;
-        });
-        cx = sum / places.length;
-      }
-      return clamp({ cx: cx, cy: MAP_H / 2, w: w });
+      return clamp({ cx: MAP_W / 2, cy: MAP_H / 2, w: MAP_W });
+    }
+
+    function isSmall() {
+      return size.w <= 640;
     }
 
     function render() {
@@ -286,48 +388,95 @@
       root.setAttribute("viewBox", left + " " + top + " " + view.w + " " + h);
       // 小点随缩放变大，但比地图放大得慢，放大后依然是"点阵"而不是一团团色块
       useDots(view.w < FINE_BELOW ? FINE_STEP : DOT_STEP);
-      var px = Math.max(1.6, Math.min(5, (dotStep / unit) * 0.36));
+      var spacing = dotStep / unit; // 相邻两个小点在屏幕上隔多少像素
+      var px = Math.max(Math.min(1.5, spacing * 0.6), Math.min(5, spacing * 0.36));
       dots.style.strokeWidth = px * unit + "px";
+      litDots.style.strokeWidth = (px + (isSmall() ? 0.15 : 0.3)) * unit + "px";
+      selectedDots.style.strokeWidth = (px + 0.6) * unit + "px";
+      selectedDots.setAttribute("d", (selected && dotCache[dotStep].byPlace[selected.key]) || "");
       segments.forEach(function (s) {
         s.style.strokeWidth = 1 * unit + "px";
       });
       // 星星和文字保持固定的屏幕大小
+      // 手机上看全图时星星缩小一些，放大后恢复
+      var shrink = isSmall() && view.w > 150 ? 0.7 : 1;
       places.forEach(function (p) {
         p.group.setAttribute("transform", "translate(" + p.x + " " + p.y + ") scale(" + unit + ")");
+        p.star.setAttribute("transform", "scale(" + (p.home ? 6.5 : 5.5) * shrink + ")");
       });
       layoutLabels(unit, left, top);
       zoomIn.disabled = view.w <= MIN_VIEW_W + 0.01;
       zoomOut.disabled = view.w >= MAP_W - 0.01;
     }
 
-    // 名字挤在一起时只显示放得下的：选中的和家乡优先；星星下面放不下就试上面，再不行就先藏起来
+    // 名字挤在一起时只显示放得下的：选中的优先。默认放在星星下面；旁边紧挨着别的星时，
+    // 优先放到背对它的那一侧，免得看起来像是别人的名字。上下左右都放不下就先藏起来
+    var LABEL_SPOTS = [
+      { x: 0, y: 18, anchor: "middle", dir: [0, 1] },
+      { x: 0, y: -10, anchor: "middle", dir: [0, -1] },
+      { x: 9, y: 4, anchor: "start", dir: [1, 0] },
+      { x: -9, y: 4, anchor: "end", dir: [-1, 0] },
+    ];
+
     function layoutLabels(unit, left, top) {
-      var taken = places.map(function (p) {
-        var sx = (p.x - left) / unit;
-        var sy = (p.y - top) / unit;
-        return { l: sx - 7, r: sx + 7, t: sy - 7, b: sy + 7, owner: p };
+      var points = places.map(function (p) {
+        return { p: p, x: (p.x - left) / unit, y: (p.y - top) / unit };
       });
-      var ordered = places.slice().sort(function (a, b) {
-        return (b === selected) - (a === selected);
+      var taken = points.map(function (o) {
+        return { l: o.x - 5, r: o.x + 5, t: o.y - 5, b: o.y + 5, owner: o.p };
       });
-      ordered.forEach(function (p) {
-        var sx = (p.x - left) / unit;
-        var sy = (p.y - top) / unit;
-        var half = 0;
-        for (var i = 0; i < p.name.length; i++) half += p.name.charCodeAt(i) > 255 ? 6 : 3.3;
-        var placed = [23, -14].some(function (dy) {
-          var rect = { l: sx - half, r: sx + half, t: sy + dy - 11, b: sy + dy + 3 };
-          var clash = taken.some(function (o) {
-            return o.owner !== p && rect.l < o.r && rect.r > o.l && rect.t < o.b && rect.b > o.t;
+      points
+        .slice()
+        .sort(function (a, b) {
+          return (b.p === selected) - (a.p === selected);
+        })
+        .forEach(function (me) {
+          var p = me.p;
+          if (pure && p !== selected) {
+            p.label.style.display = "none";
+            return;
+          }
+          var width = 0;
+          for (var i = 0; i < p.name.length; i++) width += p.name.charCodeAt(i) > 255 ? 12 : 6.6;
+
+          var neighbor = null;
+          var best = 34; // 这么近（屏幕像素）才算紧挨着
+          points.forEach(function (o) {
+            var dist = Math.hypot(o.x - me.x, o.y - me.y);
+            if (o !== me && dist < best) {
+              best = dist;
+              neighbor = o;
+            }
           });
-          if (clash && !(p === selected && dy === 23)) return false;
-          rect.owner = null;
-          taken.push(rect);
-          p.label.setAttribute("y", dy);
-          return true;
+          var spots = LABEL_SPOTS.slice();
+          if (neighbor) {
+            var away = function (s) {
+              return s.dir[0] * (me.x - neighbor.x) + s.dir[1] * (me.y - neighbor.y);
+            };
+            spots.sort(function (a, b) {
+              return away(b) - away(a);
+            });
+          }
+
+          function boxAt(s) {
+            var x = me.x + s.x - (s.anchor === "middle" ? width / 2 : s.anchor === "end" ? width : 0);
+            return { l: x, r: x + width, t: me.y + s.y - 10, b: me.y + s.y + 3, owner: null };
+          }
+          function isFree(s) {
+            var rect = boxAt(s);
+            return !taken.some(function (o) {
+              return o.owner !== p && rect.l < o.r && rect.r > o.l && rect.t < o.b && rect.b > o.t;
+            });
+          }
+
+          var spot = spots.filter(isFree)[0] || (p === selected ? spots[0] : null);
+          p.label.style.display = spot ? "" : "none";
+          if (!spot) return;
+          taken.push(boxAt(spot));
+          p.label.setAttribute("x", spot.x);
+          p.label.setAttribute("y", spot.y);
+          p.label.setAttribute("text-anchor", spot.anchor);
         });
-        p.label.style.display = placed ? "" : "none";
-      });
     }
 
     function stopAnim() {
@@ -367,8 +516,8 @@
         if (o !== p) nearest = Math.min(nearest, Math.hypot(o.x - p.x, o.y - p.y));
       });
       var w = view.w;
-      if (isFinite(nearest) && (nearest / w) * size.w < 26) {
-        w = Math.max(MIN_VIEW_W, Math.min(w, (nearest * size.w) / 34));
+      if (isFinite(nearest) && (nearest / w) * size.w < 20) {
+        w = Math.max(MIN_VIEW_W, Math.min(w, (nearest * size.w) / 28));
       }
       var h = (w * size.h) / size.w;
       var fx = (p.x - (view.cx - w / 2)) / w;
@@ -382,11 +531,46 @@
         cy = p.y;
       }
       animateTo(cx, cy, w);
-      if (overlay) {
-        // 卡片放在星星的另一边
-        var to = clamp({ cx: cx, cy: cy, w: w });
-        card.classList.toggle("is-left", (p.x - (to.cx - to.w / 2)) / to.w > 0.5);
+      if (overlay) placeCard(p, clamp({ cx: cx, cy: cy, w: w }));
+    }
+
+    // 卡片放在星星的另一边，别盖住它
+    function placeCard(p, at) {
+      card.classList.toggle("is-left", (p.x - (at.cx - at.w / 2)) / at.w > 0.5);
+    }
+
+    // 手机上卡片在地图下面，滚一点让它露出来
+    function showCardOnPhone() {
+      if (getComputedStyle(card).position !== "absolute") {
+        card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
       }
+    }
+
+    function openCard(p) {
+      fillCard(p);
+      card.hidden = false;
+      card.scrollTop = 0;
+      openedCard = true;
+      updateHint();
+    }
+
+    // 手机看全图时欧洲这类地方星星叠在一起，手指点不准：先放大到这一片，分开了再点
+    function zoomIntoCluster(p) {
+      if (!isSmall() || view.w <= MIN_VIEW_W + 0.01) return false;
+      var reach = (12 * view.w) / size.w; // 屏幕上 12px 以内算挤在一起
+      var group = places.filter(function (o) {
+        return Math.hypot(o.x - p.x, o.y - p.y) <= reach;
+      });
+      if (group.length < 2) return false;
+      var cx = 0;
+      var cy = 0;
+      group.forEach(function (o) {
+        cx += o.x / group.length;
+        cy += o.y / group.length;
+      });
+      select(null);
+      animateTo(cx, cy, view.w / 3);
+      return true;
     }
 
     function fillCard(p) {
@@ -401,6 +585,7 @@
       });
       html("h2", "", p.name, card);
       var meta = [i18n.t("travel.continent." + p.continent)];
+      if (p.isCity && p.countryName !== p.name) meta.unshift(p.countryName);
       if (p.home) meta.unshift(i18n.t("travel.home"));
       html("p", "travel-card-meta", meta.join(" · "), card);
 
@@ -408,7 +593,8 @@
         var cities = i18n.f(trip.data, "cities") || "";
         var note = i18n.f(trip.data, "note") || "";
         var photos = (trip.data.photos || []).filter(Boolean);
-        if (!trip.date && !cities && !note && !photos.length) return;
+        // 什么都没填、或者只剩一个和标题一样的地名时，就不用再列一遍
+        if (!trip.date && !note && !photos.length && (!cities || cities === p.name)) return;
         var block = html("div", "travel-trip", null, card);
         var head = [trip.date, cities].filter(Boolean).join(" · ");
         if (head) html("p", "travel-trip-head", head, block);
@@ -441,13 +627,18 @@
       });
       if (!p) {
         card.hidden = true;
+        updateHint();
         render();
         return;
       }
       starLayer.appendChild(p.group); // 选中的画在最上面
-      fillCard(p);
-      card.hidden = false;
-      card.scrollTop = 0;
+      if (pure) {
+        card.hidden = true;
+        updateHint();
+        render();
+        return;
+      }
+      openCard(p);
       if (focus) focusOn(p);
       render();
     }
@@ -568,6 +759,21 @@
       },
       { passive: false }
     );
+
+    function applyPure() {
+      container.classList.toggle("is-pure", pure);
+      pureBtn.setAttribute("aria-pressed", pure ? "true" : "false");
+      updateHint();
+    }
+    pureBtn.addEventListener("click", function () {
+      pure = !pure;
+      try {
+        localStorage.setItem(PURE_KEY, pure ? "1" : "0");
+      } catch (e) {}
+      applyPure();
+      select(null);
+    });
+    applyPure();
 
     function measure() {
       var w = root.clientWidth || box.clientWidth;

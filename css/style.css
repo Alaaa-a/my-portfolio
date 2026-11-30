@@ -2289,10 +2289,53 @@ main.page-loading {
 }
 
 /* ===== 旅行足迹星图（travel.html / js/travel.js） ===== */
-.travel-stats {
+.travel-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
   margin: -20px 0 16px;
+}
+
+.travel-stats {
+  margin: 0;
   color: var(--tarot-gold);
   font-size: 0.92rem;
+}
+
+.travel-pure-toggle {
+  margin-left: auto;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.travel-pure-toggle:hover {
+  color: var(--text-main);
+  border-color: var(--tarot-gold);
+}
+
+.travel-pure-toggle[aria-pressed="true"] {
+  color: var(--tarot-gold);
+  border-color: var(--tarot-gold);
+  background: rgba(212, 175, 55, 0.12);
+}
+
+.travel-pure-toggle[hidden] {
+  display: none;
+}
+
+/* 纯享版：藏起连线和下面的名单（地名由 js/travel.js 控制，只显示点中的那一个） */
+.is-pure .travel-lines,
+.is-pure .travel-chips {
+  display: none;
 }
 
 .travel-frame {
@@ -2331,9 +2374,25 @@ main.page-loading {
   stroke-linecap: round;
 }
 
+/* 去过的国家 / 城市：小点变成暗金色；选中的那一处再提亮一些 */
+.travel-dots-lit,
+.travel-dots-selected {
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.travel-dots-lit {
+  stroke: #a98d38;
+}
+
+.travel-dots-selected {
+  stroke: #e2bd45;
+}
+
 .travel-lines line {
   stroke: var(--tarot-gold);
-  stroke-opacity: 0.5;
+  stroke-opacity: 0.28;
   stroke-linecap: round;
   stroke-dasharray: 1;
   animation: travel-draw 0.7s ease backwards;
@@ -2358,13 +2417,13 @@ main.page-loading {
 }
 
 .travel-shine {
-  fill: var(--tarot-gold);
+  fill: #f2d56b;
   filter: drop-shadow(0 0 3px rgba(212, 175, 55, 0.75));
   animation: travel-twinkle 3.2s ease-in-out infinite;
 }
 
 .travel-star.is-home .travel-shine {
-  fill: #f4d975;
+  fill: #fff0b8;
 }
 
 @keyframes travel-twinkle {
@@ -2402,6 +2461,34 @@ main.page-loading {
   stroke: #080a18;
   stroke-width: 3px;
   stroke-linejoin: round;
+}
+
+/* 纯享版的小提示：浮在地图上方，不挡点击 */
+.travel-hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: rgba(8, 10, 24, 0.85);
+  color: var(--tarot-gold);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: travel-hint-breathe 2.8s ease-in-out infinite;
+}
+
+.travel-hint[hidden] {
+  display: none;
+}
+
+@keyframes travel-hint-breathe {
+  50% {
+    opacity: 0.55;
+  }
 }
 
 .travel-zoom {
@@ -2447,6 +2534,7 @@ main.page-loading {
   max-height: calc(100% - 24px);
   overflow-y: auto;
   scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
   overscroll-behavior: contain;
   padding: 16px 18px;
   background: var(--bg-panel-solid);
@@ -2573,31 +2661,28 @@ main.page-loading {
   font-size: 0.76rem;
 }
 
-/* 窄屏：地图框做高一些方便点星星，卡片排到地图下面 */
+/* 窄屏：地图框做高一些，放大后看得清；卡片排到地图下面 */
 @media (max-width: 720px) {
   .travel-map {
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 4 / 3; /* 全图居中，上下留白正好放提示和缩放按钮 */
   }
 
   .travel-card,
   .travel-card.is-left {
-    position: static;
-    width: auto;
-    max-height: none;
-    margin-top: 12px;
-  }
-
-  .travel-card {
     position: relative; /* 关闭按钮靠它定位 */
     top: auto;
     right: auto;
     left: auto;
+    width: auto;
+    max-height: none;
+    margin-top: 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .travel-lines line,
-  .travel-shine {
+  .travel-shine,
+  .travel-hint {
     animation: none;
   }
 }

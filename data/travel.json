@@ -245,6 +245,114 @@
       "cities_en": "Milan",
       "note": "米兰游戏周",
       "note_en": "Milan Games Week"
+    },
+    {
+      "country": "CN",
+      "home": false,
+      "cities": "福州",
+      "cities_en": "Fuzhou"
+    },
+    {
+      "country": "CN",
+      "home": false,
+      "cities": "天津",
+      "cities_en": "Tianjin"
+    },
+    {
+      "country": "MO",
+      "home": false,
+      "cities": "澳门",
+      "cities_en": "Macao"
+    },
+    {
+      "country": "HK",
+      "home": false,
+      "cities": "香港",
+      "cities_en": "Hong Kong"
+    },
+    {
+      "country": "CN",
+      "home": false,
+      "cities": "成都",
+      "cities_en": "Chengdu"
+    },
+    {
+      "country": "CN",
+      "home": false,
+      "cities": "西安",
+      "cities_en": "Xi'an"
+    },
+    {
+      "country": "CN",
+      "home": false,
+      "cities": "秦皇岛",
+      "cities_en": "Qinhuangdao"
+    },
+    {
+      "country": "CN",
+      "home": false,
+      "cities": "苏州",
+      "cities_en": "Suzhou"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "cities": "德州",
+      "cities_en": "Texas"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "cities": "费城",
+      "cities_en": "Philadelphia"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "cities": "奥兰多",
+      "cities_en": "Orlando"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "cities": "芝加哥",
+      "cities_en": "Chicago"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "cities": "洛杉矶",
+      "cities_en": "Los Angeles"
+    },
+    {
+      "country": "AU",
+      "home": false
+    },
+    {
+      "country": "ID",
+      "home": false,
+      "cities": "巴厘岛",
+      "cities_en": "Bali"
+    },
+    {
+      "country": "CA",
+      "home": false
+    },
+    {
+      "country": "KR",
+      "home": false
+    },
+    {
+      "country": "CN",
+      "home": false,
+      "cities": "海南",
+      "cities_en": "Hainan"
+    },
+    {
+      "country": "US",
+      "home": false,
+      "cities": "路易斯安那州",
+      "cities_en": "Louisiana"
     }
   ]
 }
