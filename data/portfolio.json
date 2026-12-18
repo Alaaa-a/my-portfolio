@@ -1,5 +1,6 @@
 {
   "intro": "做过的游戏项目和原型。点击截图可以看大图，也可以跳转到对应的开发日志。",
+  "intro_en": "Game projects and prototypes I've worked on. Click a screenshot to enlarge it, or jump to the matching devlog.",
   "items": [
     {
       "tag": "叙事推理｜线索收集类",
@@ -49,7 +50,17 @@
         "/assets/uploads/groundtruthcover.png"
       ],
       "devlog_tag": "数据标注员"
+    },
+    {
+      "tag": "游戏收集",
+      "title": "DIS哥本哈根",
+      "title_en": "DIS Copenhagen",
+      "description": "我在丹麦留学的时候和组员一起制作的几个小组作业，个人作业，和研究项目最后的展示游戏",
+      "tag_en": "Collection",
+      "description_en": "A few group projects, individual assignments, and final presentation games for research projects that I created with my group members while studying in Denmark",
+      "images": [
+        "/assets/uploads/截屏2026-12-18-19.05.40.png"
+      ]
     }
-  ],
-  "intro_en": "Game projects and prototypes I've worked on. Click a screenshot to enlarge it, or jump to the matching devlog."
+  ]
 }
